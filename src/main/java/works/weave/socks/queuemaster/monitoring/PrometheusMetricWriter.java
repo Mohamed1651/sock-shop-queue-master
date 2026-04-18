@@ -48,7 +48,7 @@ public class PrometheusMetricWriter implements MetricWriter {
     }
 
     private String sanitizeName(String name) {
-        return name.replaceAll("[^a-zA-Z0-9_]", "_");
+        return name.replaceAll("\\W", "_");
     }
 
 }
