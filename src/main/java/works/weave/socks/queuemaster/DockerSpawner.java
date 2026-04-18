@@ -40,28 +40,31 @@ public class DockerSpawner {
 	}
 
 	public void spawn() {
-		dockerPool.execute(new Runnable() {
-		    public void run() {
-				logger.info("Spawning new container");
-				try {
-					CreateContainerResponse container = dc.createContainerCmd(imageName + ":" + imageVersion).withNetworkMode(networkId).withCmd("ping", "rabbitmq").exec();
-					String containerId = container.getId();
-					dc.startContainerCmd(containerId).exec();
-					logger.info("Spawned container with id: " + container.getId() + " on network: " + networkId);
-					// TODO instead of just sleeping, call await on the container and remove once it's completed.
-					Thread.sleep(40000);
-					try {
-						dc.stopContainerCmd(containerId).exec();
-					}
-					catch (DockerException e) {
-						logger.info("Container already stopped. (This is expected).");
-					}
-					dc.removeContainerCmd(containerId).exec();
-					logger.info("Removed Container:" + containerId);
-				} catch (Exception e) {
-					logger.error("Exception trying to launch/remove worker container. " + e);
-				}
-		    }
+		dockerPool.execute(() -> {
+			logger.info("Spawning new container");
+			try {
+				CreateContainerResponse container = dc.createContainerCmd(imageName + ":" + imageVersion).withNetworkMode(networkId).withCmd("ping", "rabbitmq").exec();
+				String containerId = container.getId();
+				dc.startContainerCmd(containerId).exec();
+				logger.info("Spawned container with id: {} on network: {}", containerId, networkId);
+				// TODO instead of just sleeping, call await on the container and remove once it's completed.
+				Thread.sleep(40000);
+				stopContainerSilently(containerId);
+				dc.removeContainerCmd(containerId).exec();
+				logger.info("Removed Container: {}", containerId);
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+				logger.error("Interrupted while spawning container", e);
+			} catch (Exception e) {
+				logger.error("Exception trying to launch/remove worker container.", e);
+			}
 		});
+	}
+	private void stopContainerSilently(String containerId) {
+		try {
+			dc.stopContainerCmd(containerId).exec();
+		} catch (DockerException e) {
+			logger.info("Container already stopped. (This is expected).");
+		}
 	}
 }
