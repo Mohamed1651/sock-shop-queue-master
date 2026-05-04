@@ -40,8 +40,7 @@ public class DockerSpawner {
 	}
 
 	public void spawn() {
-		dockerPool.execute(new Runnable() {
-			public void run() {
+		dockerPool.execute(() -> {
 				logger.info("Spawning new container");
 				String containerId = null;
 				try {
@@ -61,7 +60,6 @@ public class DockerSpawner {
 						cleanupContainer(containerId);
 					}
 				}
-			}
 		});
 	}
 
