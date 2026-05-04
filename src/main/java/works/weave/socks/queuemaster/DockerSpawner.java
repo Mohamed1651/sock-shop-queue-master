@@ -15,7 +15,7 @@ import java.util.concurrent.Executors;
 
 @Component
 public class DockerSpawner {
-    private final Logger logger = LoggerFactory.getLogger(this.getClass());
+	private final Logger logger = LoggerFactory.getLogger(this.getClass());
 
 	private DockerClient dc;
 	private ExecutorService dockerPool;
@@ -29,10 +29,10 @@ public class DockerSpawner {
 		if (dc == null) {
 			DockerClientConfig.DockerClientConfigBuilder builder = DockerClientConfig.createDefaultConfigBuilder();
 
-            DockerClientConfig config = builder.build();
-            dc = DockerClientBuilder.getInstance(config).build();
+			DockerClientConfig config = builder.build();
+			dc = DockerClientBuilder.getInstance(config).build();
 
-            dc.pullImageCmd(imageName).withTag(imageVersion).exec(new PullImageResultCallback()).awaitSuccess();
+			dc.pullImageCmd(imageName).withTag(imageVersion).exec(new PullImageResultCallback()).awaitSuccess();
 		}
 		if (dockerPool == null) {
 			dockerPool = Executors.newFixedThreadPool(poolSize);
@@ -41,27 +41,42 @@ public class DockerSpawner {
 
 	public void spawn() {
 		dockerPool.execute(new Runnable() {
-		    public void run() {
+			public void run() {
 				logger.info("Spawning new container");
+				String containerId = null;
 				try {
 					CreateContainerResponse container = dc.createContainerCmd(imageName + ":" + imageVersion).withNetworkMode(networkId).withCmd("ping", "rabbitmq").exec();
-					String containerId = container.getId();
+					containerId = container.getId();
 					dc.startContainerCmd(containerId).exec();
 					logger.info("Spawned container with id: " + container.getId() + " on network: " + networkId);
 					// TODO instead of just sleeping, call await on the container and remove once it's completed.
 					Thread.sleep(40000);
-					try {
-						dc.stopContainerCmd(containerId).exec();
-					}
-					catch (DockerException e) {
-						logger.info("Container already stopped. (This is expected).");
-					}
-					dc.removeContainerCmd(containerId).exec();
-					logger.info("Removed Container:" + containerId);
+				} catch (InterruptedException e) {
+					logger.error("Container process interrupted", e);
+					Thread.currentThread().interrupt(); // Restore interrupted status
 				} catch (Exception e) {
-					logger.error("Exception trying to launch/remove worker container. " + e);
+					logger.error("Exception trying to launch worker container: {}", e.getMessage(), e);
+				} finally {
+					if (containerId != null) {
+						cleanupContainer(containerId);
+					}
 				}
-		    }
+			}
 		});
+	}
+
+	private void cleanupContainer(String containerId) {
+		try {
+			dc.stopContainerCmd(containerId).exec();
+		} catch (Exception e) {
+			logger.debug("Container {} already stopped.", containerId);
+		} finally {
+			try {
+				dc.removeContainerCmd(containerId).exec();
+				logger.info("Removed Container: {}", containerId);
+			} catch (Exception e) {
+				logger.error("Failed to remove container: {}", containerId, e);
+			}
+		}
 	}
 }
