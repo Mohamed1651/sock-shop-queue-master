@@ -58,8 +58,12 @@ public class DockerSpawner {
 					}
 					dc.removeContainerCmd(containerId).exec();
 					logger.info("Removed Container:" + containerId);
+				} catch (InterruptedException e) {
+					logger.error("Interrupted while managing worker container", e);
+					// Restore the interrupted status
+					Thread.currentThread().interrupt();
 				} catch (Exception e) {
-					logger.error("Exception trying to launch/remove worker container. " + e);
+					logger.error("Exception trying to launch/remove worker container: {}", e.getMessage(), e);
 				}
 		    }
 		});
