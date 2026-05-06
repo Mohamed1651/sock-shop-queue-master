@@ -1,6 +1,7 @@
 package works.weave.socks.queuemaster;
 
 import com.github.dockerjava.api.DockerClient;
+import com.github.dockerjava.api.command.CreateContainerCmd;
 import com.github.dockerjava.api.command.CreateContainerResponse;
 import com.github.dockerjava.api.exception.DockerException;
 import com.github.dockerjava.core.DockerClientBuilder;
@@ -43,8 +44,9 @@ public class DockerSpawner {
 		dockerPool.execute(new Runnable() {
 		    public void run() {
 				logger.info("Spawning new container");
+				CreateContainerCmd createCmd = dc.createContainerCmd(imageName + ":" + imageVersion);
 				try {
-					CreateContainerResponse container = dc.createContainerCmd(imageName + ":" + imageVersion).withNetworkMode(networkId).withCmd("ping", "rabbitmq").exec();
+					CreateContainerResponse container = createCmd.withNetworkMode(networkId).withCmd("ping", "rabbitmq").exec();
 					String containerId = container.getId();
 					dc.startContainerCmd(containerId).exec();
 					logger.info("Spawned container with id: " + container.getId() + " on network: " + networkId);
@@ -64,6 +66,9 @@ public class DockerSpawner {
 					Thread.currentThread().interrupt();
 				} catch (Exception e) {
 					logger.error("Exception trying to launch/remove worker container: {}", e.getMessage(), e);
+				}
+				finally {
+					createCmd.close();
 				}
 		    }
 		});
