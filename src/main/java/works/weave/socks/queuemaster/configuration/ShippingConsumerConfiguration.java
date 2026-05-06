@@ -13,9 +13,12 @@ import works.weave.socks.queuemaster.ShippingTaskHandler;
 public class ShippingConsumerConfiguration extends RabbitMqConfiguration
 {
 	protected final String queueName = "shipping-task";
+	private final ShippingTaskHandler shippingTaskHandler;
 
     @Autowired
-    private ShippingTaskHandler shippingTaskHandler;
+	public ShippingConsumerConfiguration(ShippingTaskHandler shippingTaskHandler) {
+		this.shippingTaskHandler = shippingTaskHandler;
+	}
 
 	@Bean
 	public RabbitTemplate rabbitTemplate() {

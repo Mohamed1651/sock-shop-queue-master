@@ -6,9 +6,11 @@ import works.weave.socks.shipping.entities.Shipment;
 
 @Component
 public class ShippingTaskHandler {
-
+	private final DockerSpawner docker;
 	@Autowired
-	DockerSpawner docker;
+	public ShippingTaskHandler(DockerSpawner docker) {
+		this.docker = docker;
+	}
 
 	public void handleMessage(Shipment shipment) {
 		System.out.println("Received shipment task: " + shipment.getName());
