@@ -15,7 +15,7 @@ import java.util.concurrent.Executors;
 
 @Component
 public class DockerSpawner {
-    private final Logger logger = LoggerFactory.getLogger(this.getClass());
+	private final Logger logger = LoggerFactory.getLogger(this.getClass());
 
 	private DockerClient dc;
 	private ExecutorService dockerPool;
@@ -29,10 +29,10 @@ public class DockerSpawner {
 		if (dc == null) {
 			DockerClientConfig.DockerClientConfigBuilder builder = DockerClientConfig.createDefaultConfigBuilder();
 
-            DockerClientConfig config = builder.build();
-            dc = DockerClientBuilder.getInstance(config).build();
+			DockerClientConfig config = builder.build();
+			dc = DockerClientBuilder.getInstance(config).build();
 
-            dc.pullImageCmd(imageName).withTag(imageVersion).exec(new PullImageResultCallback()).awaitSuccess();
+			dc.pullImageCmd(imageName).withTag(imageVersion).exec(new PullImageResultCallback()).awaitSuccess();
 		}
 		if (dockerPool == null) {
 			dockerPool = Executors.newFixedThreadPool(poolSize);
