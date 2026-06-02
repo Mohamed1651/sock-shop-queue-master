@@ -20,8 +20,12 @@ import java.util.Map;
 @RestController
 public class HealthCheckController {
 
+    private final RabbitTemplate rabbitTemplate;
+
     @Autowired
-    RabbitTemplate rabbitTemplate;
+    public HealthCheckController(RabbitTemplate rabbitTemplate) {
+        this.rabbitTemplate = rabbitTemplate;
+    }
 
     @ResponseStatus(HttpStatus.OK)
     @RequestMapping(method = RequestMethod.GET, path = "/health")
